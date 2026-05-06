@@ -1,0 +1,324 @@
+import React, { useState, useEffect } from 'react';
+import { ShoppingCart, MessageSquare, Send, Coffee, X, Plus, Minus, Zap, Star, Clock } from 'lucide-react';
+
+const App = () => {
+  // Fitur simpen data kranjang ing LocalStorage browser
+  const [cart, setCart] = useState(() => {
+    const savedCart = localStorage.getItem('fiqoffee_cart');
+    return savedCart ? JSON.parse(savedCart) : {};
+  });
+  
+  const [showChat, setShowChat] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState([
+    { role: 'bot', text: 'Halo Rek! Aku Cak Fiqo. Maneh nugas ta? Bingung milih kopi? Takok o ae, tak duduhi sing paling joss!' }
+  ]);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Simpen otomatis saben kranjang berubah
+  useEffect(() => {
+    localStorage.setItem('fiqoffee_cart', JSON.stringify(cart));
+  }, [cart]);
+
+  const menuItems = [
+    { 
+      id: 1, 
+      name: 'Kopi Susu Aren', 
+      price: 10000, 
+      img: 'https://images.unsplash.com/photo-1594631252845-29fc458632a6?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Racikan gulo aren asli, pas nggo penawar pusing deadline.' 
+    },
+    { 
+      id: 2, 
+      name: 'Dirty Matcha', 
+      price: 10000, 
+      img: 'https://images.unsplash.com/photo-1572442388796-11668a67e53d?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Layer kopi & matcha sing estetik, pait-manise pas!' 
+    },
+    { 
+      id: 3, 
+      name: 'Matcha Latte', 
+      price: 8000, 
+      img: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Matcha jepang sing creamy, mood booster pol.' 
+    },
+    { 
+      id: 4, 
+      name: 'Kopi Susu', 
+      price: 8000, 
+      img: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Menu andalan mahasiswa, murah meriah melek mripat.' 
+    },
+    { 
+      id: 5, 
+      name: 'Kopi Susu Butterscotch', 
+      price: 8000, 
+      img: 'https://images.unsplash.com/photo-1578314675249-a6910f80cc4e?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Wangi karamel gurih sing nggarai nagih terus.' 
+    },
+    { 
+      id: 6, 
+      name: 'Kopi Susu Aren Butterscotch', 
+      price: 10000, 
+      img: 'https://images.unsplash.com/photo-1541167760496-162955ed8a9f?q=80&w=500&auto=format&fit=crop', 
+      desc: 'The best seller! Wangi Butterscotch ketemu manis Aren.' 
+    },
+    { 
+      id: 7, 
+      name: 'Kopi Susu Hazelnut', 
+      price: 10000, 
+      img: 'https://images.unsplash.com/photo-1559496417-e7f25cb247f3?q=80&w=500&auto=format&fit=crop', 
+      desc: 'Nutty & creamy, kanca nugas sing paling pengertian.' 
+    },
+  ];
+
+  const addToCart = (item) => {
+    setCart(prev => ({
+      ...prev,
+      [item.id]: (prev[item.id] || 0) + 1
+    }));
+  };
+
+  const removeFromCart = (id) => {
+    setCart(prev => {
+      const newCart = { ...prev };
+      if (newCart[id] > 1) newCart[id] -= 1;
+      else delete newCart[id];
+      return newCart;
+    });
+  };
+
+  const totalPrice = Object.entries(cart).reduce((acc, [id, qty]) => {
+    const item = menuItems.find(m => m.id === parseInt(id));
+    return acc + (item?.price * qty || 0);
+  }, 0);
+
+  const totalItems = Object.values(cart).reduce((a, b) => a + b, 0);
+
+  const sendWhatsApp = () => {
+    if (totalItems === 0) return;
+    let message = `*FIQOFFEE ORDER - AREK SUROBOYO*\n\n`;
+    Object.entries(cart).forEach(([id, qty]) => {
+      const item = menuItems.find(m => m.id === parseInt(id));
+      message += `☕ *${item.name}* x${qty}\n   └ Rp ${(item.price * qty).toLocaleString()}\n`;
+    });
+    message += `\n━━━━━━━━━━━━━━\n💰 *TOTAL: Rp ${totalPrice.toLocaleString()}*\n━━━━━━━━━━━━━━\n\n_Cak, tulung diproses yo, selak puyeng nugas iki!_`;
+    const encoded = encodeURIComponent(message);
+    window.open(`https://wa.me/6281234567890?text=${encoded}`, '_blank');
+  };
+
+  const handleChat = async () => {
+    if (!chatInput.trim()) return;
+    
+    const userMsg = chatInput;
+    setMessages(prev => [...prev, { role: 'user', text: userMsg }]);
+    setChatInput('');
+    setIsTyping(true);
+
+    setTimeout(() => {
+      let botResponse = "Waduh, aku gak patek paham. Coba takok liyane rek!";
+      const lowerMsg = userMsg.toLowerCase();
+
+      if (lowerMsg.includes('nugas') || lowerMsg.includes('rekomendasi') || lowerMsg.includes('paling enak')) {
+        botResponse = "Lek maneh nugas abot, sikat *Kopi Susu Aren Butterscotch*! Wangine nggarai semangat maneh. Lek pengen seger-seger, *Matcha Latte* juoro!";
+      } else if (lowerMsg.includes('murah')) {
+        botResponse = "Sante bos, dompet mahasiswa aman! Pesen *Kopi Susu* utowo *Butterscotch* sing mung 8k ae!";
+      } else if (lowerMsg.includes('aren')) {
+        botResponse = "Kopi Susu Aren kene iki gulo e asli rek, dudu sirup abal-abal!";
+      } else if (lowerMsg.includes('halo') || lowerMsg.includes('p') || lowerMsg.includes('cak')) {
+        botResponse = "Oi rek! Opo jare? Golek kopi nggo nugas ta? Ndang pilih menu nang duwur iku!";
+      }
+
+      setMessages(prev => [...prev, { role: 'bot', text: botResponse }]);
+      setIsTyping(false);
+    }, 800);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-white font-sans selection:bg-amber-400 selection:text-black">
+      {/* Header Tetap */}
+      <header className="sticky top-0 z-40 bg-black/40 backdrop-blur-2xl border-b border-white/5 px-6 py-5">
+        <div className="max-w-xl mx-auto flex justify-between items-center">
+          <div className="flex flex-col">
+            <h1 className="text-3xl font-black tracking-tight text-amber-500 italic leading-none">
+              FIQOFFEE
+            </h1>
+            <span className="text-[9px] font-bold text-gray-500 tracking-[0.3em] mt-1 uppercase">Kopi Temen Nugas</span>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+              <Clock size={10} className="text-amber-500" />
+              <span className="text-[9px] font-black text-amber-500 uppercase tracking-tighter">PO: JUMAT - MINGGU</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-xl mx-auto p-6 pb-48">
+        {/* Banner Utama */}
+        <div className="relative mb-12 group">
+          <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-600 rounded-[2.5rem] blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+          <div className="relative bg-[#111] rounded-[2.5rem] p-6 border border-white/5 overflow-hidden">
+            <div className="relative z-10">
+              <h2 className="text-2xl font-black mb-2 leading-tight">Mripat Ngantuk? <br /><span className="text-amber-500">Deadline</span> Numpuk?</h2>
+              <p className="text-xs text-gray-400 leading-relaxed max-w-[200px]">Tenang rek, Cak Fiqo siap ngancani sampe mari. Ngopi disik ben gak emosi.</p>
+            </div>
+            <Coffee className="absolute -bottom-4 -right-4 w-32 h-32 text-white/5 -rotate-12" />
+          </div>
+        </div>
+
+        {/* List Menu */}
+        <div className="space-y-6">
+          <h3 className="text-sm font-black text-amber-500/80 uppercase tracking-widest pl-2">Menu Jagoan</h3>
+          
+          <div className="grid grid-cols-1 gap-5">
+            {menuItems.map((item) => (
+              <div 
+                key={item.id} 
+                className="relative bg-gradient-to-b from-white/5 to-transparent border border-white/5 rounded-[2rem] p-4 flex items-center group hover:bg-white/[0.08] transition-all duration-300 shadow-xl"
+              >
+                <div className="w-24 h-24 rounded-2xl overflow-hidden shadow-2xl relative flex-shrink-0 bg-neutral-800">
+                  <img 
+                    src={item.img} 
+                    alt={item.name} 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" 
+                    onError={(e) => { e.target.src='https://images.unsplash.com/photo-1509042239860-f550ce710b93?q=80&w=500&auto=format&fit=crop'; }}
+                  />
+                  <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+                </div>
+                
+                <div className="ml-5 flex-grow overflow-hidden">
+                  <div className="flex justify-between items-start">
+                    <h4 className="font-bold text-lg leading-tight tracking-tight pr-2 truncate">{item.name}</h4>
+                    <span className="text-amber-500 font-black text-sm bg-amber-500/10 px-2 py-0.5 rounded-lg border border-amber-500/20 whitespace-nowrap">
+                      {item.price === 10000 ? '10k' : '8k'}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-gray-500 mt-1 italic leading-snug line-clamp-2">"{item.desc}"</p>
+                  
+                  <div className="mt-4 flex items-center justify-end gap-3">
+                    {cart[item.id] > 0 && (
+                      <div className="flex items-center gap-3 bg-black/60 rounded-full px-1.5 py-1.5 border border-white/10 shadow-inner">
+                        <button 
+                          onClick={() => removeFromCart(item.id)}
+                          className="w-6 h-6 flex items-center justify-center bg-white/5 hover:bg-red-500/40 text-white rounded-full transition-colors"
+                        >
+                          <Minus size={12} strokeWidth={3} />
+                        </button>
+                        <span className="text-xs font-black w-4 text-center">{cart[item.id]}</span>
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => addToCart(item)}
+                      className="flex items-center gap-2 bg-amber-500 hover:bg-white text-black font-black text-[10px] px-5 py-2.5 rounded-full transition-all active:scale-90 uppercase tracking-tighter"
+                    >
+                      Sikat <Plus size={12} strokeWidth={4} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      {/* Ringkasan Pesanan Ngambang */}
+      {totalItems > 0 && (
+        <div className="fixed bottom-8 left-0 right-0 z-50 px-6">
+          <div className="max-w-lg mx-auto bg-white text-black p-4 rounded-[2.5rem] shadow-[0_25px_60px_-15px_rgba(245,158,11,0.5)] flex items-center justify-between border-4 border-amber-500">
+            <div className="flex items-center gap-4 pl-3">
+              <div className="bg-black text-amber-500 w-12 h-12 rounded-2xl flex items-center justify-center relative">
+                <ShoppingCart size={24} />
+                <span className="absolute -top-2 -right-2 bg-amber-500 text-black text-[10px] font-black w-6 h-6 rounded-full border-2 border-white flex items-center justify-center">
+                  {totalItems}
+                </span>
+              </div>
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-wider opacity-40 leading-none mb-1">Total Pesanan</p>
+                <p className="text-xl font-black leading-none tracking-tighter">Rp {totalPrice.toLocaleString()}</p>
+              </div>
+            </div>
+            <button 
+              onClick={sendWhatsApp}
+              className="bg-black text-white px-8 h-12 rounded-2xl font-black text-xs hover:scale-105 transition-transform active:scale-95 flex items-center gap-2 shadow-lg tracking-widest uppercase"
+            >
+              Order Saiki <Zap className="fill-amber-500 text-amber-500" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Tombol Chat */}
+      <button 
+        onClick={() => setShowChat(!showChat)}
+        className={`fixed bottom-8 right-8 w-16 h-16 bg-amber-500 text-black rounded-[1.5rem] shadow-2xl transition-all z-40 flex items-center justify-center hover:rotate-12 ${showChat ? 'scale-0' : 'scale-100 border-4 border-white'}`}
+      >
+        <MessageSquare size={28} fill="currentColor" />
+      </button>
+
+      {/* UI Chatbot */}
+      {showChat && (
+        <div className="fixed inset-0 md:inset-auto md:bottom-8 md:right-8 md:w-[350px] md:h-[550px] bg-[#0c0c0c] border border-white/10 md:rounded-[3rem] z-50 flex flex-col shadow-[0_50px_100px_-20px_rgba(0,0,0,1)] overflow-hidden animate-in fade-in zoom-in duration-300">
+          <div className="bg-amber-500 p-8 flex justify-between items-center relative overflow-hidden">
+            <div className="relative z-10">
+              <h5 className="text-black font-black text-xl italic leading-none uppercase">Cak Fiqo</h5>
+              <p className="text-[10px] text-black/60 font-bold uppercase tracking-widest mt-2 flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-900 rounded-full animate-pulse"></span> Ready Ngancani
+              </p>
+            </div>
+            <button onClick={() => setShowChat(false)} className="relative z-10 text-black hover:bg-black/10 p-2 rounded-full transition-colors">
+              <X size={24} strokeWidth={3} />
+            </button>
+            <Coffee className="absolute -right-6 -bottom-6 w-32 h-32 text-black/5" />
+          </div>
+          
+          <div className="flex-grow overflow-y-auto p-6 space-y-6 bg-gradient-to-b from-amber-500/5 to-transparent">
+            {messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] px-5 py-4 rounded-[2rem] text-[13px] leading-relaxed shadow-sm ${
+                  m.role === 'user' 
+                    ? 'bg-amber-500 text-black font-black rounded-tr-none border-b-2 border-black/10' 
+                    : 'bg-[#1a1a1a] text-gray-200 rounded-tl-none border border-white/5'
+                }`}>
+                  {m.text}
+                </div>
+              </div>
+            ))}
+            {isTyping && (
+              <div className="flex gap-1 items-center ml-2">
+                <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce"></div>
+                <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce [animation-delay:0.2s]"></div>
+                <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce [animation-delay:0.4s]"></div>
+              </div>
+            )}
+          </div>
+
+          <div className="p-6 bg-[#111] border-t border-white/5">
+            <div className="relative flex items-center gap-2 bg-[#1a1a1a] rounded-2xl px-4 py-1 border border-white/10 focus-within:border-amber-500/50 transition-all shadow-inner">
+              <input 
+                type="text" 
+                value={chatInput}
+                onChange={(e) => setChatInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && handleChat()}
+                placeholder="Curhat nugas mrene rek..." 
+                className="flex-grow bg-transparent py-4 text-xs focus:outline-none placeholder:text-gray-600"
+              />
+              <button 
+                onClick={handleChat} 
+                className="bg-amber-500 w-10 h-10 rounded-xl text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all"
+              >
+                <Send size={16} strokeWidth={3} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <footer className="text-center py-20 opacity-20 hover:opacity-50 transition-opacity">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em]">Fiqoffee x Arek Suroboyo</p>
+      </footer>
+    </div>
+  );
+};
+
+export default App;
